@@ -1,4 +1,5 @@
 #include "truck_air_brake_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -154,7 +155,8 @@ namespace {
 }
 
 void Process(CPlayerPed* player) {
-    if (!player || !player->bInVehicle || !player->m_pVehicle) {
+    const auto& cfg = ModConfig::TruckAirBrake();
+    if (!cfg.enabled || !player || !player->bInVehicle || !player->m_pVehicle) {
         g_hissPlayedForBrake = false;
         g_brakeCycleActive = false;
         g_trackedVehicleModel = -1;
@@ -180,23 +182,23 @@ void Process(CPlayerPed* player) {
         vehicle->m_vecMoveSpeed.z * forward.z);
     const float speed = vehicle->GetSpeedKmh();
     CPad* pad = CPad::GetPad(0);
-    const bool brakeInput = vehicle->m_fBreakPedal > kBrakeThreshold || (pad && pad->GetBrake() > 0);
-    const bool forwardBraking = brakeInput && signedForwardSpeedKmh > kMovingThresholdKmh;
+    const bool brakeInput = vehicle->m_fBreakPedal > cfg.brakeThreshold || (pad && pad->GetBrake() > 0);
+    const bool forwardBraking = brakeInput && signedForwardSpeedKmh > cfg.movingThresholdKmh;
     const bool movingBackward = signedForwardSpeedKmh < -kReverseThresholdKmh;
     if (forwardBraking && !g_brakeCycleActive) {
         g_brakeStartedAt = now;
         g_hissPlayedForBrake = false;
-        g_brakeCycleActive = Play(g_squeal, kSquealGain);
+        g_brakeCycleActive = Play(g_squeal, cfg.squealGain);
     }
     if (g_brakeCycleActive && !movingBackward && !g_hissPlayedForBrake &&
-        static_cast<int>(now - g_brakeStartedAt) >= static_cast<int>(kPostSquealHissDelayMs) &&
+        static_cast<int>(now - g_brakeStartedAt) >= static_cast<int>(cfg.postSquealHissDelayMs) &&
         static_cast<int>(now - g_lastHissAt) >= static_cast<int>(kHissCooldownMs)) {
-        if (Play(g_hiss, kHissGain)) {
+        if (Play(g_hiss, cfg.hissGain)) {
             g_hissPlayedForBrake = true;
             g_lastHissAt = now;
         }
     }
-    if (movingBackward || (!brakeInput && speed > kMovingThresholdKmh)) {
+    if (movingBackward || (!brakeInput && speed > cfg.movingThresholdKmh)) {
         g_brakeCycleActive = false;
         g_hissPlayedForBrake = false;
     }

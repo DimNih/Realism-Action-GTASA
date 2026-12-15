@@ -1,4 +1,5 @@
 #include "helmet_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -145,6 +146,13 @@ namespace {
 
 void Process(CPlayerPed* player) {
     if (!player) return;
+    if (!ModConfig::Helmet().enabled) {
+        if (g_clothesSaved && player->m_pPlayerData && player->m_pPlayerData->m_pPedClothesDesc &&
+            ResolveClothesFunctions()) {
+            RestoreClothes(player);
+        }
+        return;
+    }
 
     const bool ridingMotorcycle = IsMotorcycleRider(player);
     if (ridingMotorcycle == g_clothesSaved || IsChangingVehicle(player)) return;

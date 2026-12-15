@@ -1,5 +1,6 @@
 #include "dynamic_vehicle_light_system.h"
 #include "vehicle_light_gl.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -586,6 +587,11 @@ namespace {
     using StoreCarLightShadowFn=void (*)(CVehicle*,int,RwTexture*,CVector*,float,float,float,float,uint8_t,uint8_t,uint8_t,float);
     StoreCarLightShadowFn g_originalStoreCarLightShadow=nullptr;
     void HookStoreCarLightShadow(CVehicle* car,int id,RwTexture* tex,CVector* pos,float fx,float fy,float sx,float sy,uint8_t r,uint8_t g,uint8_t b,float radius) {
+        if (!ModConfig::VehicleLight().enabled) {
+            if (g_originalStoreCarLightShadow)
+                g_originalStoreCarLightShadow(car, id, tex, pos, fx, fy, sx, sy, r, g, b, radius);
+            return;
+        }
         ++g_stats.poolsSeen;
         ++g_stats.poolsBlocked;
         // Deliberately do not call the original function. This removes the
@@ -648,6 +654,10 @@ namespace {
 
     void RegisterHeadlights(CVehicle* vehicle) {
         BeginFrame();
+        if (!ModConfig::VehicleLight().enabled) {
+            if (vehicle) DisableVehicleState(vehicle);
+            return;
+        }
         if (!vehicle) return;
         if (!vehicle->bLightsOn || vehicle->m_fHealth <= 0.0f) {
             // An explicit game light-off/damage state must not be held by the

@@ -1,4 +1,5 @@
 #include "camera_garage_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -34,6 +35,9 @@ bool IsInsideGarage(CCamera* camera, CPlayerPed* player) {
 }
 
 bool HookCameraShouldBeOutside() {
+    if (!ModConfig::CameraGarage().enabled) {
+        return g_originalCameraOutside ? g_originalCameraOutside() : true;
+    }
     CPlayerPed* player = FindPlayerPed(0);
     // Do not call the garage query from inside this hook: some game builds
     // reach CameraShouldBeOutside while the garage list is being updated.
@@ -71,7 +75,7 @@ void BuildCameraMatrix(CCamera* camera, const CVector& source, const CVector& ta
 }
 
 void KeepCameraInside(CCamera* camera) {
-    if (!camera || camera != &TheCamera) return;
+    if (!ModConfig::CameraGarage().enabled || !camera || camera != &TheCamera) return;
     CPlayerPed* player = FindPlayerPed(0);
     if (!IsInsideGarage(camera, player)) return;
 

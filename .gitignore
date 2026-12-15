@@ -4,6 +4,7 @@ libs/
 *.d
 *.so
 *.log
+*.pgm
 .vscode/
 .idea/
 .vs/

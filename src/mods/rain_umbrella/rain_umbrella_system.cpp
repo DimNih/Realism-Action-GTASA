@@ -1,4 +1,5 @@
 #include "rain_umbrella_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -133,15 +134,17 @@ namespace {
     }
 
     void ScanNearbyPeds(CPlayerPed* player) {
+        const auto& cfg = ModConfig::RainUmbrella();
         PruneUmbrellaPeds(player);
         CEntity* entities[kNearbyEntityCapacity] = {};
         i16 found = 0;
         const CVector playerPosition = player->GetPosition();
-        CWorld::FindObjectsInRange(playerPosition, kSearchRadius, true, &found,
+        CWorld::FindObjectsInRange(playerPosition, cfg.searchRadius, true, &found,
             kNearbyEntityCapacity, entities, false, false, true, false, false);
 
+        const int maxPeds = std::max(1, std::min(kMaxUmbrellaPeds, cfg.maxPeds));
         int assigned = CountActivePeds();
-        for (i16 i = 0; i < found && i < kNearbyEntityCapacity && assigned < kMaxUmbrellaPeds; ++i) {
+        for (i16 i = 0; i < found && i < kNearbyEntityCapacity && assigned < maxPeds; ++i) {
             CEntity* entity = entities[i];
             if (!entity || !entity->IsPed()) continue;
             CPed* ped = entity->AsPed();
@@ -150,7 +153,7 @@ namespace {
             const int pedRef = CPools::GetPedRef(ped);
             if (pedRef < 0 || FindState(pedRef)) continue;
             // Not every passerby carries an umbrella, for a more natural street scene.
-            if ((std::rand() % 100) >= 48) continue;
+            if ((std::rand() % 100) >= cfg.chancePercent) continue;
             if (StartUsingUmbrella(ped)) ++assigned;
         }
     }
@@ -158,8 +161,16 @@ namespace {
 
 void Process(CPlayerPed* player) {
     if (!player) return;
+    const auto& cfg = ModConfig::RainUmbrella();
+    if (!cfg.enabled) {
+        if (g_rainWasActive) {
+            StopAllUmbrellas();
+            g_rainWasActive = false;
+        }
+        return;
+    }
 
-    const bool raining = CWeather::Rain > kRainThreshold && CWeather::InTunnelness < 0.1f;
+    const bool raining = CWeather::Rain > cfg.rainThreshold && CWeather::InTunnelness < 0.1f;
     if (!raining) {
         if (g_rainWasActive) {
             StopAllUmbrellas();

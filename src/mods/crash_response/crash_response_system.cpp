@@ -1,4 +1,5 @@
 #include "crash_response_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <android/log.h>
@@ -19,8 +20,8 @@ namespace {
     constexpr float kApproachRadius = 85.0f;
     constexpr float kArrivalDistance = 8.0f;
     constexpr float kMaxStoppedTrafficSpeedKmh = 2.0f;
-    constexpr int kMaxFootResponders = 8;
-    constexpr int kMaxVehicleResponders = 4;
+    constexpr int kMaxFootResponders = 16;
+    constexpr int kMaxVehicleResponders = 8;
     constexpr int kMaxResponders = kMaxFootResponders + kMaxVehicleResponders;
     constexpr int kNearbyEntityCapacity = 128;
     constexpr int kDiagnosticIntervalFrames = 60;
@@ -127,22 +128,25 @@ namespace {
         if (!IsAvailablePed(ped, player)) return;
         const int pedRef = CPools::GetPedRef(ped);
         if (pedRef < 0 || IsAlreadyAssigned(pedRef)) return;
+        const float approachRadius = ModConfig::CrashResponse().approachRadius;
+        const int maxFoot = std::max(0, std::min(kMaxFootResponders, ModConfig::CrashResponse().maxFootResponders));
+        if (maxFoot == 0) return;
         const float distanceSquared = DistanceSquaredToScene(ped);
-        if (distanceSquared > kApproachRadius * kApproachRadius) return;
+        if (distanceSquared > approachRadius * approachRadius) return;
         int insertAt = count;
-        if (insertAt >= kMaxFootResponders) {
-            insertAt = kMaxFootResponders - 1;
+        if (insertAt >= maxFoot) {
+            insertAt = maxFoot - 1;
             if (distanceSquared >= candidates[insertAt].distanceSquared) return;
         }
         while (insertAt > 0 &&
                distanceSquared < candidates[insertAt - 1].distanceSquared) {
-            if (insertAt < kMaxFootResponders) {
+            if (insertAt < maxFoot) {
                 candidates[insertAt] = candidates[insertAt - 1];
             }
             --insertAt;
         }
         candidates[insertAt] = { pedRef, distanceSquared, IsGangMember(ped) };
-        if (count < kMaxFootResponders) ++count;
+        if (count < maxFoot) ++count;
     }
 
     bool IsEligibleVehicleOccupant(CPed* ped, CPlayerPed* player) {
@@ -155,12 +159,13 @@ namespace {
 
     void StartApproach(int responderIndex) {
         Responder& responder = g_responders[responderIndex];
-        static const float kOffsets[kMaxResponders][2] = {
+        constexpr int kOffsetCount = 12;
+        static const float kOffsets[kOffsetCount][2] = {
             { 0.0f, 5.5f }, { 5.5f, 0.0f }, { 0.0f, -5.5f }, { -5.5f, 0.0f },
             { 4.0f, 4.0f }, { 4.0f, -4.0f }, { -4.0f, -4.0f }, { -4.0f, 4.0f },
             { 0.0f, 7.5f }, { 7.5f, 0.0f }, { 0.0f, -7.5f }, { -7.5f, 0.0f }
         };
-        const int offsetIndex = responderIndex % kMaxResponders;
+        const int offsetIndex = responderIndex % kOffsetCount;
         const float targetX = g_scenePosition.x + kOffsets[offsetIndex][0];
         const float targetY = g_scenePosition.y + kOffsets[offsetIndex][1];
         Command< TASK_GO_STRAIGHT_TO_COORD >(responder.pedRef, targetX, targetY,
@@ -174,10 +179,11 @@ namespace {
     }
 
     void StartResponse(CPlayerPed* player, CVehicle* vehicle) {
+        const float approachRadius = ModConfig::CrashResponse().approachRadius;
         g_scenePosition = vehicle->GetPosition();
         CEntity* nearbyPeds[kNearbyEntityCapacity] = {};
         i16 foundPeds = 0;
-        CWorld::FindObjectsInRange(g_scenePosition, kApproachRadius, true,
+        CWorld::FindObjectsInRange(g_scenePosition, approachRadius, true,
                                    &foundPeds, kNearbyEntityCapacity, nearbyPeds,
                                    false, false, true, false, false);
 
@@ -185,7 +191,7 @@ namespace {
         int footCount = 0;
         for (int i = 0; i < kMaxFootResponders; ++i) {
             footCandidates[i].pedRef = -1;
-            footCandidates[i].distanceSquared = kApproachRadius * kApproachRadius;
+            footCandidates[i].distanceSquared = approachRadius * approachRadius;
         }
         for (int i = 0; i < kMaxResponders; ++i) g_responders[i] = {};
         g_responderCount = 0;
@@ -462,6 +468,7 @@ void Initialize() {
 }
 
 void Process(CPlayerPed* player) {
+    if (!ModConfig::CrashResponse().enabled) return;
     if (g_cooldownFrames > 0) --g_cooldownFrames;
     ProcessResponders(player);
     if (!player || !player->bInVehicle || !player->m_pVehicle) {
@@ -514,7 +521,7 @@ void Process(CPlayerPed* player) {
                    g_previousCollisionTime);
         if (g_pendingImpact && g_cooldownFrames == 0 && g_responderCount == 0) {
             g_pendingImpact = false;
-            g_cooldownFrames = kCooldownFrames;
+            g_cooldownFrames = ModConfig::CrashResponse().cooldownFrames;
             StartResponse(player, vehicle);
         }
         return;

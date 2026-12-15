@@ -1,5 +1,6 @@
 #include "vehicle_light_gl.h"
 #include "screen_shadow_gl.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 
@@ -155,64 +156,52 @@ void DrainGlErrors() { int guard = 0; while (glGetError() != GL_NO_ERROR && ++gu
 // Settings file
 // ---------------------------------------------------------------------------------------------
 void LoadSettings() {
-    const char* base = aml ? aml->GetAndroidDataPath() : nullptr;
-    if (!base || !base[0]) return;
-    char path[600];
-    std::snprintf(path, sizeof(path), "%s/VehicleLight.ini", base);
-    FILE* file = std::fopen(path, "r");
-    if (!file) return;
+    ModConfig::RefreshIfNeeded();
+    const ModConfig::VehicleLightConfig& vl = ModConfig::VehicleLight();
+    const ModConfig::DynamicLightConfig& dl = ModConfig::DynamicLight();
+    const ModConfig::ComplexShadowConfig& cs = ModConfig::ComplexShadow();
+    const ModConfig::SunShadowConfig& ss = ModConfig::SunShadow();
+
     Settings next;
-    char line[160];
-    while (std::fgets(line, sizeof(line), file)) {
-        char key[48]{};
-        float value = 0.0f;
-        if (std::sscanf(line, " %47[A-Za-z_] = %f", key, &value) != 2) continue;
-        std::string k(key);
-        for (char& ch : k) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        if (k == "intensity") next.intensity = std::max(0.0f, std::min(1.25f, value));
-        else if (k == "volumetric") next.volumetric = std::max(0.0f, std::min(0.08f, value));
-        else if (k == "range") next.range = std::max(10.0f, std::min(80.0f, value));
-        else if (k == "albedo") next.albedo = value > 0.5f ? 1 : 0;
-        else if (k == "shadow") next.shadow = value > 0.5f ? 1 : 0;
-        else if (k == "rear") next.rear = value > 0.5f ? 1 : 0;
-        else if (k == "bloom") next.bloom = std::max(0.0f, std::min(0.80f, value));
-        else if (k == "white") next.white = std::max(0.0f, std::min(1.50f, value));
-        else if (k == "bounce") next.bounce = std::max(0.0f, std::min(2.0f, value));
-        else if (k == "dynamic_light") next.dynamicLight = value > 0.5f ? 1 : 0;
-        else if (k == "world") next.world = std::max(0.0f, std::min(1.0f, value));
-        else if (k == "shadow_building") next.shadowBuilding = value > 0.5f ? 1 : 0;
-        else if (k == "shadow_building_strength") next.shadowBuildingStrength = std::max(0.0f, std::min(1.5f, value));
-        else if (k == "shadow_building_range") next.shadowBuildingRange = std::max(20.0f, std::min(120.0f, value));
-        else if (k == "complex_shadow") next.shadowBuilding = value > 0.5f ? 1 : 0;
-        else if (k == "complex_shadow_strength") next.shadowBuildingStrength = std::max(0.0f, std::min(1.5f, value));
-        else if (k == "complex_shadow_range") next.shadowBuildingRange = std::max(20.0f, std::min(120.0f, value));
-        else if (k == "complex_shadow_dff") next.shadowDff = value > 0.5f ? 1 : 0;
-        else if (k == "complex_shadow_vehicles") next.shadowVehicles = value > 0.5f ? 1 : 0;
-        else if (k == "complex_shadow_peds") next.shadowPeds = value > 0.5f ? 1 : 0;
-        else if (k == "complex_shadow_orient") next.shadowOrient = std::max(0, std::min(7, static_cast<int>(value + 0.5f)));
-        else if (k == "shadow_vehicles") next.shadowVehicles = value > 0.5f ? 1 : 0;
-        else if (k == "shadow_peds") next.shadowPeds = value > 0.5f ? 1 : 0;
-        else if (k == "shadow_orient") next.shadowOrient = std::max(0, std::min(7, static_cast<int>(value + 0.5f)));
-        else if (k == "debug") next.debug = static_cast<int>(value);
-        else if (k == "sun_shadow") next.sunShadow = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_strength") next.sunShadowStrength = std::max(0.0f, std::min(1.5f, value));
-        else if (k == "sun_shadow_range") next.sunShadowRange = std::max(25.0f, std::min(150.0f, value));
-        else if (k == "sun_shadow_map") next.sunShadowMap = std::max(512, std::min(1024, static_cast<int>(value + 0.5f)));
-        else if (k == "sun_shadow_soft") next.sunShadowSoft = std::max(0.2f, std::min(3.0f, value));
-        else if (k == "sun_shadow_ambient") next.sunShadowAmbient = std::max(0.0f, std::min(0.9f, value));
-        else if (k == "sun_shadow_selfshade") next.sunShadowSelfShade = std::max(0.0f, std::min(1.0f, value));
-        else if (k == "sun_shadow_thick") next.sunShadowThick = std::max(0.0f, std::min(2.0f, value));
-        else if (k == "sun_shadow_density") next.sunShadowDensity = std::max(1, std::min(6, static_cast<int>(value + 0.5f)));
-        else if (k == "sun_shadow_contact") next.sunShadowContact = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_quality") next.sunShadowQuality = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_native") next.sunShadowNative = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_debug") next.sunShadowDebug = std::max(0, std::min(4, static_cast<int>(value + 0.5f)));
-        else if (k == "sun_source") next.sunSource = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_splat") next.sunShadowSplat = std::max(0, std::min(2, static_cast<int>(value + 0.5f)));
-        else if (k == "sun_shadow_mesh") next.sunShadowMesh = value > 0.5f ? 1 : 0;
-        else if (k == "sun_shadow_mesh_count") next.sunShadowMeshCount = std::max(8, std::min(64, static_cast<int>(value + 0.5f)));
-    }
-    std::fclose(file);
+    next.intensity = vl.enabled ? vl.intensity : 0.0f;
+    next.volumetric = vl.enabled ? vl.volumetric : 0.0f;
+    next.range = vl.range;
+    next.albedo = vl.albedo;
+    next.shadow = vl.shadow;
+    next.rear = vl.enabled ? vl.rear : 0;
+    next.bloom = vl.enabled ? vl.bloom : 0.0f;
+    next.white = vl.enabled ? vl.white : 0.0f;
+    next.bounce = vl.enabled ? vl.bounce : 0.0f;
+    next.debug = vl.debug;
+
+    next.dynamicLight = dl.enabled ? 1 : 0;
+    next.world = dl.world;
+
+    next.shadowBuilding = cs.enabled ? 1 : 0;
+    next.shadowBuildingStrength = cs.strength;
+    next.shadowBuildingRange = cs.range;
+    next.shadowDff = cs.dff ? 1 : 0;
+    next.shadowVehicles = cs.vehicles ? 1 : 0;
+    next.shadowPeds = cs.peds ? 1 : 0;
+    next.shadowOrient = cs.orient;
+
+    next.sunShadow = ss.enabled ? 1 : 0;
+    next.sunShadowStrength = ss.strength;
+    next.sunShadowRange = ss.range;
+    next.sunShadowMap = ss.mapSize;
+    next.sunShadowSoft = ss.soft;
+    next.sunShadowAmbient = ss.ambient;
+    next.sunShadowSelfShade = ss.selfShade;
+    next.sunShadowThick = ss.thick;
+    next.sunShadowDensity = ss.density;
+    next.sunShadowContact = ss.contact ? 1 : 0;
+    next.sunShadowQuality = ss.quality ? 1 : 0;
+    next.sunShadowNative = ss.nativeShadow ? 1 : 0;
+    next.sunShadowDebug = ss.debug;
+    next.sunSource = ss.sunSource;
+    next.sunShadowMesh = ss.mesh ? 1 : 0;
+    next.sunShadowMeshCount = ss.meshCount;
+    next.sunShadowSplat = ss.splat;
     g_settings = next;
 }
 

@@ -1,4 +1,5 @@
 #include "beach_life_system.h"
+#include "common/mod_config.h"
 
 #include <mod/logger.h>
 #include <aml-psdk/game_sa/base/Timer.h>
@@ -17,10 +18,10 @@
 
 namespace BeachLifeSystem {
 namespace {
-    constexpr int kMaxManagedPeds = 16;
+    constexpr int kMaxManagedPeds = 32;
     // Keep a small stream of visitors around without creating a dense crowd in
     // one frame. This cap includes swimmers, cyclists, and the boat driver.
-    constexpr int kMaxSpawnedBeachPeds = 6;
+    constexpr int kMaxSpawnedBeachPeds = 12;
     constexpr int kEntityCapacity = 64;
     constexpr float kSearchRadius = 38.0f;
     constexpr unsigned int kScanMs = 1400;
@@ -424,7 +425,8 @@ namespace {
                     RemoveSpawnedPed(state);
                 continue;
             }
-            if ((!insideBeach || distanceSqr > kSpawnCleanupDistance * kSpawnCleanupDistance) && !onScreen)
+            const float cleanupDist = ModConfig::BeachLife().spawnCleanupDistance;
+            if ((!insideBeach || distanceSqr > cleanupDist * cleanupDist) && !onScreen)
                 RemoveSpawnedPed(state);
         }
     }
@@ -718,9 +720,10 @@ namespace {
             }
             if (ped->bInVehicle || static_cast<int>(now - s.expiresAt) >= 0) s = {};
         }
+        const auto& cfg = ModConfig::BeachLife();
         CEntity* entities[kEntityCapacity] = {};
         i16 found = 0;
-        CWorld::FindObjectsInRange(player->GetPosition(), kSearchRadius, true, &found,
+        CWorld::FindObjectsInRange(player->GetPosition(), cfg.searchRadius, true, &found,
             kEntityCapacity, entities, false, false, true, false, false);
         for (i16 i = 0; i < found && i < kEntityCapacity; ++i) {
             CEntity* entity = entities[i];
@@ -735,8 +738,9 @@ namespace {
         }
         // GTA can leave these beaches nearly empty on some traffic/population settings.
         // Top up only a few on-foot beach visitors, and only when the player is on foot.
+        const int maxSpawned = std::max(0, std::min(kMaxSpawnedBeachPeds, cfg.maxSpawnedPeds));
         if (!player->bInVehicle && static_cast<int>(now - g_nextSpawnAt) >= 0 &&
-            g_spawnCount < kMaxSpawnedBeachPeds) {
+            g_spawnCount < maxSpawned) {
             bool spawned = false;
             int activeSwimmers = 0;
             for (const SpawnedPed& state : g_spawned)
@@ -765,6 +769,7 @@ namespace {
 
 void Process(CPlayerPed* player) {
     if (!player) return;
+    if (!ModConfig::BeachLife().enabled) return;
     const CVector position = player->GetPosition();
     const BeachZone* beach = FindBeach(position);
     const unsigned int now = CTimer::GetTimeMS();

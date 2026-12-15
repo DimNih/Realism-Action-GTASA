@@ -1,4 +1,5 @@
 #include "npc_rescue_system.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -23,7 +24,7 @@ namespace {
     constexpr float kVehicleExitMaxSpeedKmh = 2.0f;
     constexpr int kFallbackAmbulanceModel = 416;
     constexpr i16 kMaxNearbyEntities = 64;
-    constexpr int kMaxResponders = 5;
+    constexpr int kMaxResponders = 10;
     constexpr int kMaxCandidates = 24;
     constexpr int kVictimRetentionFrames = 12;
     constexpr int kVehicleTaskRetryFrames = 180;
@@ -754,6 +755,7 @@ namespace {
             candidates[j] = candidate;
         }
 
+        const int maxResponders = std::max(1, std::min(kMaxResponders, ModConfig::NpcRescue().maxResponders));
         for (int i = 0; i < candidateCount; ++i) {
             Candidate& candidate = candidates[i];
             const int pedRef = CPools::GetPedRef(candidate.ped);
@@ -761,7 +763,7 @@ namespace {
 
             int responderIndex = FindResponder(pedRef);
             if (responderIndex < 0) {
-                if (g_responderCount >= kMaxResponders) break;
+                if (g_responderCount >= maxResponders) break;
 
                 responderIndex = g_responderCount++;
                 Responder& newResponder = g_responders[responderIndex];
@@ -917,15 +919,16 @@ namespace {
 
         if (!player) return;
 
+        const float scanRadius = ModConfig::NpcRescue().scanRadius;
         CEntity* nearby[kMaxNearbyEntities] = {};
         i16 found = 0;
-        CWorld::FindObjectsInRange(player->GetPosition(), kScanRadius, true,
+        CWorld::FindObjectsInRange(player->GetPosition(), scanRadius, true,
                                    &found, kMaxNearbyEntities, nearby,
                                    false, false, true, false, false);
 
         CPed* closestVictim = nullptr;
         bool closestIsCorpse = false;
-        float closestDistance = kScanRadius * kScanRadius;
+        float closestDistance = scanRadius * scanRadius;
 
         if (g_victimRef >= 0) {
             CPed* lockedVictim = CPools::GetPed(g_victimRef);
@@ -1048,5 +1051,8 @@ namespace {
 }
 
 namespace NpcRescueSystem {
-    void Process() { Tick(); }
+    void Process() {
+        if (!ModConfig::NpcRescue().enabled) return;
+        Tick();
+    }
 }

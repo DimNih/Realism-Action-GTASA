@@ -1,5 +1,6 @@
 #include "dynamic_light_system.h"
 #include "vehicle_light_gl.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -18,7 +19,7 @@
 namespace DynamicLightSystem {
 namespace {
     constexpr float kCaptureDistance = 60.0f;
-    constexpr int kMaxWorldLights = 3;
+    constexpr int kMaxWorldLights = 6;
 
     // Lights are TRACKED across frames instead of being rebuilt from scratch every frame.
     // The game registers lamp lights / coronas only when it feels like it (distance fades, LOD swaps,
@@ -80,7 +81,7 @@ namespace {
                 origin.z + right.z * x + forward.z * y + up.z * z};
     }
     bool Enabled() {
-        return VehicleLightGL::GetSettings().dynamicLight != 0;
+        return ModConfig::DynamicLight().enabled;
     }
     void BeginFrame() {}
 
@@ -92,6 +93,8 @@ namespace {
         const uint32_t now = CTimer::GetTimeMS();
         const float dt = std::max(0.0f, std::min(0.1f, static_cast<float>(now - g_stepMs) * 0.001f));
         g_stepMs = now;
+        const float captureDist = ModConfig::DynamicLight().captureDistance;
+        const int maxLights = std::max(1, std::min(kMaxWorldLights, ModConfig::DynamicLight().maxLights));
         const CVector camera = TheCamera.GetPosition();
         for (Tracked& t : g_tracked) {
             if (!t.used) continue;
@@ -104,13 +107,13 @@ namespace {
             if (t.shown < 0.008f && age > kHoldFrames) { t = Tracked{}; continue; }
             const float dx = t.light.posRange[0] - camera.x, dy = t.light.posRange[1] - camera.y, dz = t.light.posRange[2] - camera.z;
             const float d = std::sqrt(dx * dx + dy * dy + dz * dz);
-            t.rank = t.shown * (0.35f + 0.65f * Clamp01(1.0f - d / kCaptureDistance)) * (t.selected ? 1.35f : 1.0f);
+            t.rank = t.shown * (0.35f + 0.65f * Clamp01(1.0f - d / captureDist)) * (t.selected ? 1.35f : 1.0f);
         }
-        // pick the best kMaxWorldLights by rank
+        // pick the best maxLights by rank
         int order[kMaxTracked], n = 0;
         for (int i = 0; i < kMaxTracked; ++i) if (g_tracked[i].used) order[n++] = i;
         std::sort(order, order + n, [](int a, int b) { return g_tracked[a].rank > g_tracked[b].rank; });
-        for (int i = 0; i < n; ++i) g_tracked[order[i]].selected = i < kMaxWorldLights && g_tracked[order[i]].rank > 0.01f;
+        for (int i = 0; i < n; ++i) g_tracked[order[i]].selected = i < maxLights && g_tracked[order[i]].rank > 0.01f;
         for (Tracked& t : g_tracked) {
             if (!t.used) continue;
             const float goal = t.selected ? 1.0f : 0.0f;
@@ -138,13 +141,13 @@ namespace {
                        float range, float red, float green, float blue, float strength,
                        bool castsShadow) {
         if (!Enabled() || !IsFinite(position) || !std::isfinite(range) || !std::isfinite(strength)) return;
+        const float captureDist = ModConfig::DynamicLight().captureDistance;
         const CVector camera = TheCamera.GetPosition();
         const float dx = position.x - camera.x, dy = position.y - camera.y, dz = position.z - camera.z;
         const float distance2 = dx * dx + dy * dy + dz * dz;
-        if (!std::isfinite(distance2) || distance2 > kCaptureDistance * kCaptureDistance) return;
+        if (!std::isfinite(distance2) || distance2 > captureDist * captureDist) return;
 
-        const VehicleLightGL::Settings& settings = VehicleLightGL::GetSettings();
-        strength = Clamp01(strength) * settings.world;
+        strength = Clamp01(strength) * ModConfig::DynamicLight().world;
         if (strength < 0.015f) return;
         range = std::max(4.0f, std::min(32.0f, range));
 
@@ -157,7 +160,7 @@ namespace {
         if (!Normalize(up)) up = CVector(0.0f, 0.0f, 1.0f);
 
         const float distance = std::sqrt(distance2);
-        const float score = strength * (0.35f + 0.65f * Clamp01(1.0f - distance / kCaptureDistance));
+        const float score = strength * (0.35f + 0.65f * Clamp01(1.0f - distance / captureDist));
         const unsigned frame = CTimer::m_FrameCounter;
         int slot = -1, weakest = -1;
         for (int i = 0; i < kMaxTracked; ++i) {

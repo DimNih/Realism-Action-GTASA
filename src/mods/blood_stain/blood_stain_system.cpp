@@ -1,5 +1,6 @@
 #include "blood_stain_system.h"
 #include "blood_decal_core.h"
+#include "common/mod_config.h"
 
 #include <mod/amlmod.h>
 #include <mod/logger.h>
@@ -65,20 +66,12 @@ namespace BC = BloodCore;
 namespace BloodStainSystem {
 namespace {
 
-    // ----- Pengaturan (ubah di sini) ---------------------------------------
-    constexpr bool     kForceTier2       = false;   // true = paksa model elips (untuk uji banding)
-    constexpr bool     kLogCalibration   = true;    // log selisih mesh vs elips (kalibrasi Tier 2)
-    constexpr int      kMaxStains        = 24;      // jumlah bercak maksimum di badan
+    // ----- Pengaturan (defaults, overridden by BloodStain.ini) --------------
+    constexpr int      kMaxStains        = 32;      // kapasitas buffer bercak maksimum
     constexpr int      kMaxNewPerDamage  = 1;       // satu bercak per event damage; AddBlood dapat dipanggil beberapa kali per peluru
     constexpr uint32_t kPendingMaxAgeMs  = 500;     // toleransi urutan event/frame game
-    constexpr uint32_t kSoakMs           = 1500;    // waktu bercak "meresap" membesar
-    constexpr uint32_t kLifeMs           = 240000;  // umur bercak (4 menit)
-    constexpr uint32_t kFadeMs           = 30000;   // fade-out di akhir umur
     constexpr float    kHitMaxAxisDist   = 0.60f;   // titik darah harus sedekat ini ke sumbu badan
     constexpr float    kMergeDistance    = 0.05f;   // hit berdekatan digabung jadi bercak lebih besar
-    constexpr float    kMaxRadius        = 0.11f;   // radius maksimum setelah digabung (meter)
-    constexpr float    kMaxDrawDistance  = 45.0f;
-    constexpr bool     kBulletsOnly      = true;    // false = semua luka berdarah (pisau, dll)
 
     // Tier 1
     constexpr float    kMeshGatherRadius = 0.13f;   // segitiga dikumpulkan sampai radius ini (>= kMaxRadius)
@@ -635,9 +628,9 @@ namespace {
     // sekitar player. Bila tidak -> Tier 1 dimatikan dan Tier 2 dipakai.
     void ValidateTier1(CPlayerPed* ped) {
         if (g_tier1 != T1_UNKNOWN) return;
-        if (kForceTier2) {
+        if (ModConfig::BloodStain().forceTier2) {
             g_tier1 = T1_FAILED;
-            BloodLog(ANDROID_LOG_INFO, "Tier1 validation: skipped (kForceTier2=true)");
+            BloodLog(ANDROID_LOG_INFO, "Tier1 validation: skipped (force_tier2=1)");
             return;
         }
         if (!g_skinApiReady) {
@@ -721,8 +714,9 @@ namespace {
 
     // Gabungkan ke bercak yang sudah ada bila cukup dekat. true = digabung.
     void GrowStain(Stain& s, uint32_t now) {
-        s.radius = fminf(kMaxRadius, s.radius * 1.18f + 0.004f);
-        s.born = (now - s.born > kSoakMs) ? now - kSoakMs : s.born;  // tidak mengulang animasi meresap
+        s.radius = fminf(ModConfig::BloodStain().maxRadius, s.radius * 1.18f + 0.004f);
+        const uint32_t soakMs = ModConfig::BloodStain().soakMs;
+        s.born = (now - s.born > soakMs) ? now - soakMs : s.born;  // tidak mengulang animasi meresap
     }
 
     BC::V3 MeshStainCenter(const Stain& s, const SkinCtx& c) {
@@ -854,7 +848,7 @@ namespace {
                 static_cast<int>(ped->m_nLastWeaponDamage), hp.x, hp.y, hp.z,
                 bestHit.point.x, bestHit.point.y, bestHit.point.z, n.x, n.y, n.z);
 
-            if (kLogCalibration) {
+            if (ModConfig::BloodStain().logCalibration) {
                 // bandingkan kulit mesh vs elips Tier 2 untuk kalibrasi kTorsoProfile
                 float sm, tm;
                 BC::TorsoParams(frame, bestHit.point, 1.0f, sm, tm);
@@ -1121,20 +1115,23 @@ namespace {
         int renderedBlots = 0;
         int inRange = 0;
         static BC::V3 meshPos[BC::kDecalMaxVerts], meshNrm[BC::kDecalMaxVerts];
-        for (int i = 0; i < kMaxStains; ++i) {
+        const auto& cfg = ModConfig::BloodStain();
+        const int maxStains = std::max(1, std::min(kMaxStains, cfg.maxStains));
+        for (int i = 0; i < maxStains; ++i) {
             Stain& s = g_stains[i];
             if (!s.active) continue;
 
             const uint32_t age = now - s.born;
-            if (age >= kLifeMs) { s.active = false; continue; }
+            if (age >= cfg.lifeMs) { s.active = false; continue; }
 
             // animasi: meresap + menetes pelan sepanjang arah alir
-            const float soak = clampfloat(0.0f, 1.0f, (float)age / (float)kSoakMs);
+            const float soak = clampfloat(0.0f, 1.0f, (float)age / (float)cfg.soakMs);
             const float ease = 1.0f - (1.0f - soak) * (1.0f - soak);
             const float scale = 0.55f + 0.45f * ease;
             const float drip = s.dripMax * clampfloat(0.0f, 1.0f, static_cast<float>(age) / 8000.0f);
             float life = 1.0f;
-            if (age > kLifeMs - kFadeMs) life = (float)(kLifeMs - age) / (float)kFadeMs;
+            if (cfg.lifeMs > cfg.fadeMs && age > cfg.lifeMs - cfg.fadeMs)
+                life = (float)(cfg.lifeMs - age) / (float)cfg.fadeMs;
             const float dry = clampfloat(0.0f, 1.0f, (float)age / 60000.0f);
             const float dryTint = lerp(1.0f, 0.70f, dry);
             const unsigned char tintR = static_cast<unsigned char>(
@@ -1156,7 +1153,7 @@ namespace {
                 const BC::V3 center = MeshStainCenter(s, *c);
                 if (!IsFiniteV(center) || BC::Len(center - pedOrigin) > 2.5f) continue;
                 const float dist = BC::Len(camPos - center);
-                if (dist < 0.2f || dist > kMaxDrawDistance) continue;
+                if (dist < 0.2f || dist > cfg.maxDrawDistance) continue;
                 ++inRange;
                 const float lift = kMeshLiftBase + dist * kMeshLiftPerMeter;
                 if (!BC::EvalMeshDecal(s.mesh, c->view, lift, meshPos, meshNrm)) { s.active = false; continue; }
@@ -1183,7 +1180,7 @@ namespace {
                 BC::V3 p, n;
                 BC::TorsoSurface(frame, s.s, s.theta, kTorsoShrink, p, n);
                 const float dist = BC::Len(camPos - p);
-                if (dist < 0.2f || dist > kMaxDrawDistance) continue;
+                if (dist < 0.2f || dist > cfg.maxDrawDistance) continue;
                 ++inRange;
                 if (s.haloAlpha > 0) {
                     const unsigned char haloR = static_cast<unsigned char>(tintR * 0.78f);
@@ -1276,6 +1273,10 @@ void Initialize() {
 
 void Process(CPlayerPed* player) {
     if (!g_hooked || !player) return;
+    if (!ModConfig::BloodStain().enabled) {
+        ClearStains();
+        return;
+    }
 
     // Create RenderWare resources from game-process rather than while
     // CPed::Render is in progress.
@@ -1332,7 +1333,7 @@ void Process(CPlayerPed* player) {
     }
     if (count == 0) return;
 
-    if (kBulletsOnly && !IsBulletWeapon((int)player->m_nLastWeaponDamage)) {
+    if (ModConfig::BloodStain().bulletsOnly && !IsBulletWeapon((int)player->m_nLastWeaponDamage)) {
         BloodLog(ANDROID_LOG_DEBUG, "Discarding %d blood events: last damage weapon %d is not in bullet whitelist",
                  count, static_cast<int>(player->m_nLastWeaponDamage));
         return;
