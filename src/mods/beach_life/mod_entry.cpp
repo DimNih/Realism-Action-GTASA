@@ -6,10 +6,10 @@
 #include "common/mod_config.h"
 #include "beach_life_system.h"
 
-MYMOD(net.dimnih.betabeachlife, BetaBeachLife, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismbeachlife, RealismBeachLife, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaBeachLife");
+    logger->SetTag("RealismBeachLife");
     ModConfig::Initialize();
     Events::gameProcessEvent += []() {
         ModConfig::RefreshIfNeeded();

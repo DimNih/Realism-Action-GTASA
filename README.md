@@ -1,4 +1,4 @@
-# BetaRealismAction
+# RealismAction
 
 A native Android Mod Loader (AML) plugin for **GTA: San Andreas Android**. It adds NPC responses to nearby dead pedestrians and hard vehicle crashes, equips the player with a helmet on powered motorcycles, gives nearby pedestrians umbrellas during rain, and adds ambient beach behavior and truck air-brake sounds.
 
@@ -33,7 +33,7 @@ A native Android Mod Loader (AML) plugin for **GTA: San Andreas Android**. It ad
 ## Installation
 
 1. Build the plugin or obtain the matching ARM64 `.so` release.
-2. Copy `libBetaRealismAction.so` into the AML mods directory used by your GTA SA installation.
+2. Copy `libRealism*.so` into the AML mods directory used by your GTA SA installation.
 3. Configure XkiLoader to replace weapon model ID `326` (`gun_cane.dff`) with the umbrella DFF.
 4. Make the `WUZI` animation block available to the game streaming system, with animation `payung` from `wuzi.ifp` (the animation is 3.7 seconds; the mod loops it while rain continues).
 5. Launch the game.
@@ -88,14 +88,14 @@ Pool putih bawaan GTA (proyeksi vertikal CShadows) tembus tembok. Saat pass GLSL
 
 ### Truck air-brake sounds
 
-The build includes two PCM WAV effects in `assets/audio`. The brake squeal lasts two seconds and the compressed-air hiss lasts five seconds. The hiss starts shortly after the squeal finishes during the same braking event. Copy both files to the AML Android data directory, under `AudioBetaRealismAction`:
+The build includes two PCM WAV effects in `assets/audio`. The brake squeal lasts two seconds and the compressed-air hiss lasts five seconds. The hiss starts shortly after the squeal finishes during the same braking event. Copy both files to the AML Android data directory, under `AudioRealismAction`:
 
 ```text
-<Android data path>/AudioBetaRealismAction/air_brake_squeal.wav
-<Android data path>/AudioBetaRealismAction/air_brake_hiss.wav
+<Android data path>/AudioRealismAction/air_brake_squeal.wav
+<Android data path>/AudioRealismAction/air_brake_hiss.wav
 ```
 
-For example, if AML reports `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files` as its data path, use `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files/AudioBetaRealismAction/air_brake_squeal.wav` and `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files/AudioBetaRealismAction/air_brake_hiss.wav`. The squeal starts on brake press while moving; the hiss follows about 150 ms after the squeal and plays once per braking event. Supported models are Linerunner, Trashmaster, Mule, Packer, Flatbed, Yankee, Boxville, Benson, Tanker, Roadtrain, Cement Truck, Towtruck, Tractor, Utility Van, and DFT-30.
+For example, if AML reports `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files` as its data path, use `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files/AudioRealismAction/air_brake_squeal.wav` and `/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/files/AudioRealismAction/air_brake_hiss.wav`. The squeal starts on brake press while moving; the hiss follows about 150 ms after the squeal and plays once per braking event. Supported models are Linerunner, Trashmaster, Mule, Packer, Flatbed, Yankee, Boxville, Benson, Tanker, Roadtrain, Cement Truck, Towtruck, Tractor, Utility Van, and DFT-30.
 
 ### Beach zones and world props
 
@@ -128,7 +128,7 @@ The supplied `BulletWound.zip` contains a 32-bit-only `libBulletWound.so`, confi
 
 The implementation has not yet been verified in GTA SA Android 2.10 on an ARM64 device. The RenderWare skin symbol names and `RpHAnimHierarchy` layout therefore remain runtime assumptions; do not treat PC math tests as a substitute for an NDK build or in-game validation. `test_decal_core.cpp` is a standalone host-side math harness and is intentionally not part of the Android shared-library build.
 
-Blood-stain diagnostics are written to `<AML Android data path>/BetaRealismAction_BloodStain.log` and Android logcat under the `BetaBloodStain` tag. Check `Symbol ... resolved/NOT found` for optional skin API availability, `Tier1 validation: OK/FAILED` for selected tier validation, `Stain created [Tier1 mesh]` for `hitToSkin`, and `Tier2 calib` for fallback profile calibration. The log also records hook, damage, rejected-hit, texture, and render diagnostics.
+Blood-stain diagnostics are written to `<AML Android data path>/RealismAction_BloodStain.log` and Android logcat under the `RealismBloodStain` tag. Check `Symbol ... resolved/NOT found` for optional skin API availability, `Tier1 validation: OK/FAILED` for selected tier validation, `Stain created [Tier1 mesh]` for `hitToSkin`, and `Tier2 calib` for fallback profile calibration. The log also records hook, damage, rejected-hit, texture, and render diagnostics.
 
 The umbrella feature requires the umbrella DFF replacement and the `WUZI/payung` IFP animation to be installed and streamable by the game. If either asset is missing, NPC umbrella behavior waits for it and logs the asset state.
 

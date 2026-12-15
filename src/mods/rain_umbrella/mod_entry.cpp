@@ -6,10 +6,10 @@
 #include "common/mod_config.h"
 #include "rain_umbrella_system.h"
 
-MYMOD(net.dimnih.betarainumbrella, BetaRainUmbrella, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismrainumbrella, RealismRainUmbrella, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaRainUmbrella");
+    logger->SetTag("RealismRainUmbrella");
     ModConfig::Initialize();
     Events::gameProcessEvent += []() {
         ModConfig::RefreshIfNeeded();

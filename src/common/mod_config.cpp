@@ -52,7 +52,7 @@ bool ToBool(float v) {
 std::string BaseConfigDir() {
     const char* base = aml ? aml->GetAndroidDataPath() : nullptr;
     if (!base || !base[0]) return {};
-    return std::string(base) + "/BetaRealismAction";
+    return std::string(base) + "/RealismAction";
 }
 
 void EnsureDir(const std::string& dir) {
@@ -95,7 +95,7 @@ void WriteDefaultVehicleLight(const std::string& path, const VehicleLightConfig&
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - VehicleLight Config\n"
+        "; RealismAction - VehicleLight Config\n"
         "enabled=%d\n"
         "intensity=%.2f\n"
         "range=%.1f\n"
@@ -116,7 +116,7 @@ void WriteDefaultDynamicLight(const std::string& path, const DynamicLightConfig&
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - DynamicLight (World Lights) Config\n"
+        "; RealismAction - DynamicLight (World Lights) Config\n"
         "enabled=%d\n"
         "world=%.2f\n"
         "capture_distance=%.1f\n"
@@ -129,7 +129,7 @@ void WriteDefaultComplexShadow(const std::string& path, const ComplexShadowConfi
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - ComplexShadow (Ground Decal) Config\n"
+        "; RealismAction - ComplexShadow (Ground Decal) Config\n"
         "enabled=%d\n"
         "strength=%.2f\n"
         "range=%.1f\n"
@@ -146,7 +146,7 @@ void WriteDefaultSunShadow(const std::string& path, const SunShadowConfig& c) {
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - SunShadow (Shader Depth Shadow) Config\n"
+        "; RealismAction - SunShadow (Shader Depth Shadow) Config\n"
         "enabled=%d\n"
         "strength=%.2f\n"
         "range=%.1f\n"
@@ -175,7 +175,7 @@ void WriteDefaultBloodStain(const std::string& path, const BloodStainConfig& c) 
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - BloodStain Config\n"
+        "; RealismAction - BloodStain Config\n"
         "enabled=%d\n"
         "force_tier2=%d\n"
         "log_calibration=%d\n"
@@ -196,7 +196,7 @@ void WriteDefaultHelmet(const std::string& path, const HelmetConfig& c) {
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - Helmet Config\n"
+        "; RealismAction - Helmet Config\n"
         "enabled=%d\n",
         c.enabled ? 1 : 0);
     std::fclose(f);
@@ -206,7 +206,7 @@ void WriteDefaultNpcRescue(const std::string& path, const NpcRescueConfig& c) {
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - NpcRescue Config\n"
+        "; RealismAction - NpcRescue Config\n"
         "enabled=%d\n"
         "scan_radius=%.1f\n"
         "responder_radius=%.1f\n"
@@ -219,7 +219,7 @@ void WriteDefaultCrashResponse(const std::string& path, const CrashResponseConfi
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - CrashResponse Config\n"
+        "; RealismAction - CrashResponse Config\n"
         "enabled=%d\n"
         "approach_radius=%.1f\n"
         "max_foot_responders=%d\n"
@@ -234,7 +234,7 @@ void WriteDefaultRainUmbrella(const std::string& path, const RainUmbrellaConfig&
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - RainUmbrella Config\n"
+        "; RealismAction - RainUmbrella Config\n"
         "enabled=%d\n"
         "rain_threshold=%.2f\n"
         "search_radius=%.1f\n"
@@ -248,7 +248,7 @@ void WriteDefaultTruckAirBrake(const std::string& path, const TruckAirBrakeConfi
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - TruckAirBrake Config\n"
+        "; RealismAction - TruckAirBrake Config\n"
         "enabled=%d\n"
         "brake_threshold=%.2f\n"
         "moving_threshold_kmh=%.1f\n"
@@ -264,7 +264,7 @@ void WriteDefaultBeachLife(const std::string& path, const BeachLifeConfig& c) {
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - BeachLife Config\n"
+        "; RealismAction - BeachLife Config\n"
         "enabled=%d\n"
         "search_radius=%.1f\n"
         "max_managed_peds=%d\n"
@@ -279,7 +279,7 @@ void WriteDefaultCameraGarage(const std::string& path, const CameraGarageConfig&
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) return;
     std::fprintf(f,
-        "; BetaRealismAction - CameraGarage Config\n"
+        "; RealismAction - CameraGarage Config\n"
         "enabled=%d\n",
         c.enabled ? 1 : 0);
     std::fclose(f);

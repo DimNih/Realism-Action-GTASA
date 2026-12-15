@@ -6,10 +6,10 @@
 #include "common/mod_config.h"
 #include "blood_stain_system.h"
 
-MYMOD(net.dimnih.betabloodstain, BetaBloodStain, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismbloodstain, RealismBloodStain, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaBloodStain");
+    logger->SetTag("RealismBloodStain");
     ModConfig::Initialize();
     BloodStainSystem::Initialize();
     Events::gameProcessEvent += []() {

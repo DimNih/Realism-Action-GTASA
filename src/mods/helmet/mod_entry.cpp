@@ -6,10 +6,10 @@
 #include "common/mod_config.h"
 #include "helmet_system.h"
 
-MYMOD(net.dimnih.betahelmet, BetaHelmet, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismhelmet, RealismHelmet, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaHelmet");
+    logger->SetTag("RealismHelmet");
     ModConfig::Initialize();
     Events::gameProcessEvent += []() {
         ModConfig::RefreshIfNeeded();

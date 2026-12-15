@@ -505,7 +505,7 @@ namespace {
                 if (!RwRasterSetFromImage(raster, g_image)) { RwRasterDestroy(raster); return -1; }
                 RwTexture* tex = RwTextureCreate(raster);
                 if (!tex) { RwRasterDestroy(raster); return -1; }
-                RwTextureSetName(tex, "beta_sun_shadow");
+                RwTextureSetName(tex, "realism_sun_shadow");
                 tex->filterAddressing = 0x2u | (3u << 8) | (3u << 12);     // linear, clamp/clamp
                 g_slots[i].tex = tex; g_slots[i].raster = raster;
             }

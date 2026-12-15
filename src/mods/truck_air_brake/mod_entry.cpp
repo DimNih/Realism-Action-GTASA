@@ -6,10 +6,10 @@
 #include "common/mod_config.h"
 #include "truck_air_brake_system.h"
 
-MYMOD(net.dimnih.betatruckairbrake, BetaTruckAirBrake, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismtruckairbrake, RealismTruckAirBrake, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaTruckAirBrake");
+    logger->SetTag("RealismTruckAirBrake");
     ModConfig::Initialize();
     Events::gameProcessEvent += []() {
         ModConfig::RefreshIfNeeded();

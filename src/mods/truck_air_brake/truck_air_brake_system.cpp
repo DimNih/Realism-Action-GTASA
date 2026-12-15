@@ -90,7 +90,7 @@ namespace {
     bool InitializeAudio() {
         if (g_audioInitialized) return g_player != nullptr;
         if (!aml || !aml->GetAndroidDataPath()) return false;
-        const std::string dir = std::string(aml->GetAndroidDataPath()) + "/AudioBetaRealismAction";
+        const std::string dir = std::string(aml->GetAndroidDataPath()) + "/AudioRealismAction";
         LoadWave(dir + "/air_brake_squeal.wav", g_squeal);
         LoadWave(dir + "/air_brake_hiss.wav", g_hiss);
 
@@ -205,7 +205,7 @@ void Process(CPlayerPed* player) {
     if (!g_audioLogged) {
         g_audioLogged = true;
         const bool ok = InitializeAudio();
-        logger->Info("Truck air-brake audio %s; WAVs at %s/AudioBetaRealismAction/ (squeal=%d hiss=%d)",
+        logger->Info("Truck air-brake audio %s; WAVs at %s/AudioRealismAction/ (squeal=%d hiss=%d)",
             ok ? "ready" : "unavailable", aml && aml->GetAndroidDataPath() ? aml->GetAndroidDataPath() : "AML data path unavailable",
             g_squeal.loaded ? 1 : 0, g_hiss.loaded ? 1 : 0);
     }

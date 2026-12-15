@@ -5,10 +5,10 @@
 #include "common/mod_config.h"
 #include "npc_rescue_system.h"
 
-MYMOD(net.dimnih.betanpcrescue, BetaNpcRescue, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismnpcrescue, RealismNpcRescue, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaNpcRescue");
+    logger->SetTag("RealismNpcRescue");
     ModConfig::Initialize();
     Events::gameProcessEvent += []() {
         ModConfig::RefreshIfNeeded();

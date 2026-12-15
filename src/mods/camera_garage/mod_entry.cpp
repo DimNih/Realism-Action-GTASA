@@ -5,10 +5,10 @@
 #include "common/mod_config.h"
 #include "camera_garage_system.h"
 
-MYMOD(net.dimnih.betacameragarage, BetaCameraGarage, 0.9.0, DimNih)
+MYMOD(net.dimnih.realismcameragarage, RealismCameraGarage, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("BetaCameraGarage");
+    logger->SetTag("RealismCameraGarage");
     ModConfig::Initialize();
     CameraGarageSystem::Initialize();
     Events::gameProcessEvent += []() {
