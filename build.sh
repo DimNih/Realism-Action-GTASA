@@ -15,7 +15,7 @@ if [[ -z "$NDK_HOME" || ! -x "$NDK_HOME/ndk-build" ]]; then
     exit 1
 fi
 
-BUILD_LINK="/tmp/RealismActionBuild"
+BUILD_LINK="/tmp/GTASAModsBuild"
 ln -sfn "$SCRIPT_DIR" "$BUILD_LINK"
 
 "$NDK_HOME/ndk-build" \

@@ -7,10 +7,10 @@
 #include "dynamic_light_system.h"
 #include "complex_shadow_system.h"
 
-MYMOD(net.dimnih.realismlightshadow, RealismLightShadow, 0.9.0, DimNih)
+MYMOD(net.dimnih.dynamiclightshadow, DynamicLightShadow, 0.9.0, DimNih)
 
 ON_MOD_LOAD() {
-    logger->SetTag("RealismLightShadow");
+    logger->SetTag("DynamicLightShadow");
     ModConfig::Initialize();
     DynamicVehicleLightSystem::Initialize();
     DynamicLightSystem::Initialize();

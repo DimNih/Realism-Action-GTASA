@@ -513,7 +513,7 @@ namespace {
         return result;
     }
 
-    constexpr char kBeamTexName[] = "realism_vehicle_beam";
+    constexpr char kBeamTexName[] = "vehicle_beam_tex";
     using Im3DRenderIndexedPrimitiveFn = RwBool (*)(RwPrimitiveType, RwImVertexIndex*, RwInt32);
     Im3DRenderIndexedPrimitiveFn g_im3d = nullptr;
     RwRaster* g_beamRaster = nullptr;
@@ -1132,7 +1132,7 @@ namespace {
             Log("reflection texture: RwTextureCreate failed");
             return nullptr;
         }
-        RwTextureSetName(texture, "realism_vehicle_light_glow");
+        RwTextureSetName(texture, "vehicle_light_glow");
         Log("created procedural reflection texture (%dx%d, depth=%d, format=0x%x)", width, height, depth, format);
         return texture;
     }

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INC_FLAGS=("-I$ROOT_DIR/src/mods/blood_stain" "-I$ROOT_DIR/src/mods/light_shadow")
-OUT_DIR="/tmp/realism_action_tests"
+OUT_DIR="/tmp/gtasa_mods_tests"
 mkdir -p "$OUT_DIR"
 
 for t in \

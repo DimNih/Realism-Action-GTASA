@@ -95,7 +95,7 @@ namespace {
     constexpr int kPatchIndexCount = kPatchArcSegments * 3 +
         (kPatchRadialRings - 1) * kPatchArcSegments * 6;
     constexpr uint32_t kIm3DVertexFlags = 0x0FU; // XYZ | NORMAL | RGBA | UV
-    constexpr char kLogFileName[] = "/RealismAction_BloodStain.log";
+    constexpr char kLogFileName[] = "/BloodStain.log";
 
     // ----- Node tulang (eBoneTag GTA SA) --------------------------------------
     // Poligon tulang punggung: pelvis, spine1, torso atas, leher.
@@ -203,7 +203,7 @@ namespace {
         va_start(args, format);
         vsnprintf(message, sizeof(message), format, args);
         va_end(args);
-        __android_log_write(priority, "RealismBloodStain", message);
+        __android_log_write(priority, "BloodStain", message);
         std::lock_guard<std::mutex> lock(g_logMutex);
         if (g_logFile) {
             fprintf(g_logFile, "%s\n", message);
@@ -330,7 +330,7 @@ namespace {
             BloodLog(ANDROID_LOG_ERROR, "Fallback blood texture: RwTextureCreate failed");
             return nullptr;
         }
-        RwTextureSetName(texture, "realism_blood_stain");
+        RwTextureSetName(texture, "blood_stain_tex");
         BloodLog(ANDROID_LOG_INFO, "Created smooth organic blood texture (%dx%d depth=%d format=0x%x)",
                  width, height, depth, format);
         return texture;
